@@ -5,10 +5,10 @@ def get_exchange(api_key, base="USD"):
     url = f"https://v6.exchangerate-api.com/v6/{api_key}/latest/{base}"
     try:
         response = requests.get(url)
-        if response.status_code == 200:
-            data = response.json()
+        if response.status_code == 200: # اذا تم الارسال بنجاح
+            data = response.json() # تحويل البيانات الى json
             return {
-                "base": data["base_code"],
+                "base": data["base_code"], # العملة الاساسية
                 "conversion_rates": {
                     "YER": data["conversion_rates"].get("YER"),
                     "SAR": data["conversion_rates"].get("SAR")

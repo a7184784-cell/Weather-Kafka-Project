@@ -1,23 +1,50 @@
 import requests
 
-def get_exchange(api_key, base="USD"):
-    """جلب أسعار الصرف من exchangerate-api"""
-    url = f"https://v6.exchangerate-api.com/v6/{api_key}/latest/{base}"
+
+def get_weather(api_key, city):
+    """
+    Fetch weather data from OpenWeatherMap API
+    """
+
+    url = (
+        f"https://api.openweathermap.org/data/2.5/weather"
+        f"?q={city}&appid={api_key}&units=metric"
+    )
+
     try:
+
         response = requests.get(url)
-        if response.status_code == 200: # اذا تم الارسال بنجاح
-            data = response.json() # تحويل البيانات الى json
+
+        if response.status_code == 200:
+
+            data = response.json()
+
             return {
-                "base": data["base_code"], # العملة الاساسية
-                "conversion_rates": {
-                    "YER": data["conversion_rates"].get("YER"),
-                    "SAR": data["conversion_rates"].get("SAR")
-                },
-                "source": "exchangerate-api"
+
+                "city": data["name"],
+
+                "temperature": data["main"]["temp"],
+
+                "humidity": data["main"]["humidity"],
+
+                "pressure": data["main"]["pressure"],
+
+                "wind_speed": data["wind"]["speed"],
+
+                "description": data["weather"][0]["description"],
+
+                "source": "OpenWeatherMap"
+
             }
+
         else:
-            print("Failed to fetch exchange rates:", response.status_code)
+
+            print("Failed to fetch weather data:", response.status_code)
+
             return None
+
     except Exception as e:
-        print("Error fetching exchange rates:", e)
+
+        print("Error fetching weather data:", e)
+
         return None

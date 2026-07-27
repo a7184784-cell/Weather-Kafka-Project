@@ -1,7 +1,7 @@
 import os
 import sys
-import json # the api sends json data
-import time # for retrying connection
+import json
+import time
 
 import psycopg2
 from kafka import KafkaConsumer
@@ -42,23 +42,23 @@ def safe_deserializer(message):
 
 def create_consumer():
 
-    while True: # لا توقف البرناج لو كافكا توقف
+    while True:
 
         try:
 
             consumer = KafkaConsumer(
 
-                config.TOPIC_NAME, # name of topic
+                config.TOPIC_NAME,
 
-                bootstrap_servers=config.BROKER_ADDRESS, # brockers
+                bootstrap_servers=config.BROKER_ADDRESS,
 
-                group_id="exchange-group", # consumer group id
+                group_id="weather-group",
 
-                auto_offset_reset="latest", # offset . read from last message no from the bigging
+                auto_offset_reset="latest",
 
-                enable_auto_commit=True, # auto_commit , after read message commit عشان ما  ترجع من الرساله الاولى 
+                enable_auto_commit=True,
 
-                value_deserializer=safe_deserializer #  convert bytes to dictionary
+                value_deserializer=safe_deserializer
 
             )
 
@@ -77,11 +77,11 @@ def create_consumer():
 
 def connect_db():
 
-    while True: # لو قواعد البيانات موقفة لا توقف البرنامج 
+    while True:
 
         try:
 
-            conn = psycopg2.connect(**config.DB_CONFIG) # خذ القاموس وارسله ك بارمتر **
+            conn = psycopg2.connect(**config.DB_CONFIG)
 
             conn.autocommit = False
 
@@ -108,15 +108,21 @@ cur = conn.cursor()
 
 cur.execute("""
 
-CREATE TABLE IF NOT EXISTS fx_rates (
+CREATE TABLE IF NOT EXISTS weather_data (
 
     ts_utc TIMESTAMPTZ PRIMARY KEY,
 
-    base TEXT NOT NULL,
+    city TEXT NOT NULL,
 
-    yer NUMERIC,
+    temperature NUMERIC,
 
-    sar NUMERIC,
+    humidity INTEGER,
+
+    pressure INTEGER,
+
+    wind_speed NUMERIC,
+
+    description TEXT,
 
     source TEXT
 
@@ -127,14 +133,14 @@ CREATE TABLE IF NOT EXISTS fx_rates (
 conn.commit()
 
 print("=" * 60)
-print("Exchange Consumer Started")
+print("Weather Consumer Started")
 print("=" * 60)
 
 # ==========================================
 # Consume Messages
 # ==========================================
 
-try: # عشان كل رساله تجي يعبيها 
+try:
 
     for message in consumer:
 
@@ -144,9 +150,9 @@ try: # عشان كل رساله تجي يعبيها
 
             continue
 
-        if "conversion_rates" not in data:
+        if "temperature" not in data:
 
-            print("Invalid message.")
+            print("Invalid weather message.")
             continue
 
         try:
@@ -155,39 +161,51 @@ try: # عشان كل رساله تجي يعبيها
 
                 """
 
-                INSERT INTO fx_rates
+                INSERT INTO weather_data
                 (
                     ts_utc,
-                    base,
-                    yer,
-                    sar,
+                    city,
+                    temperature,
+                    humidity,
+                    pressure,
+                    wind_speed,
+                    description,
                     source
                 )
 
                 VALUES
                 (
-                    %s, #Parameterized Query.
                     %s,
                     %s,
-                    %s, 
+                    %s,
+                    %s,
+                    %s,
+                    %s,
+                    %s,
                     %s
-                ) 
+                )
 
                 ON CONFLICT (ts_utc)
 
-                DO NOTHING; # لو الوقت مكرر لا تحفظه  
+                DO NOTHING;
 
                 """,
 
                 (
 
-                    data["ts_utc"], # الوقت 
+                    data["ts_utc"],
 
-                    data["base"], # العمله الاساسية الدولار
+                    data["city"],
 
-                    data["conversion_rates"]["YER"], # سعر الصرف باليمني 
+                    data["temperature"],
 
-                    data["conversion_rates"]["SAR"], # بالسعودي
+                    data["humidity"],
+
+                    data["pressure"],
+
+                    data["wind_speed"],
+
+                    data["description"],
 
                     data["source"]
 
@@ -199,14 +217,17 @@ try: # عشان كل رساله تجي يعبيها
 
             print("--------------------------------------")
             print("Saved Successfully")
-            print("Base :", data["base"])
-            print("YER  :", data["conversion_rates"]["YER"])
-            print("SAR  :", data["conversion_rates"]["SAR"])
+            print("City        :", data["city"])
+            print("Temperature :", data["temperature"], "°C")
+            print("Humidity    :", data["humidity"], "%")
+            print("Pressure    :", data["pressure"], "hPa")
+            print("Wind Speed  :", data["wind_speed"], "m/s")
+            print("Description :", data["description"])
             print("--------------------------------------\n")
 
         except Exception as e:
 
-            conn.rollback() # عشان لو به خطاء 
+            conn.rollback()
 
             print(f"Insert Error : {e}")
 

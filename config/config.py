@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 
+# تحميل متغيرات البيئة من ملف .env
 load_dotenv()
 
 # ==========================
@@ -8,17 +9,23 @@ load_dotenv()
 # ==========================
 
 BROKER_ADDRESS = [
-    "192.168.0.131:9092",
-    "192.168.0.131:9093",
-    "192.168.0.131:9094",
+    "192.168.131.1:9092",
+    "192.168.131.1:9093",
+    "192.168.131.1:9094",
 ]
-TOPIC_NAME = "coin_rates"
+
+# اسم الـ Topic
+TOPIC_NAME = "weather_data"
 
 # ==========================
-# API
+# Weather API
 # ==========================
 
-API_KEY = os.getenv("API_TOKEN")
+# مفتاح الـ API
+API_KEY = os.getenv("WEATHER_API_KEY")
+
+# المدينة المطلوبة
+CITY = os.getenv("CITY")
 
 # ==========================
 # PostgreSQL
@@ -26,11 +33,11 @@ API_KEY = os.getenv("API_TOKEN")
 
 DB_CONFIG = {
 
-    "dbname": "coindb",
+    "dbname": "weather",
 
-    "user": "coin_user",
+    "user": "weather_user",
 
-    "password": "coin_pass",
+    "password": "weather_pass",
 
     "host": "localhost",
 
